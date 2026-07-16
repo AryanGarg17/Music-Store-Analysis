@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Side A — Sales Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #16140f;
+    --panel: #1f1c15;
+    --panel-raised: #262218;
+    --hairline: #3a3427;
+    --paper: #efe6d3;
+    --paper-dim: #a89f8a;
+    --brass: #c9a227;
+    --brass-dim: #8a7220;
+    --teal: #4a8f7f;
+    --teal-dim: #2f5a50;
+    --red: #b5473b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(201,162,39,0.07), transparent 60%),
+      var(--bg);
+    color: var(--paper);
+    font-family:'IBM Plex Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--brass); color:#16140f;}
+
+  .console{
+    max-width:1180px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+
+  /* ===== Header / faceplate ===== */
+  header.faceplate{
+    background: linear-gradient(180deg, var(--panel-raised), var(--panel));
+    border:1px solid var(--hairline);
+    border-radius:6px;
+    padding:26px 28px 20px;
+    position:relative;
+    overflow:hidden;
+    box-shadow: 0 20px 50px -25px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+  .brand-row{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap;
+    position:relative; z-index:2;
+  }
+  .brand-mark{display:flex; align-items:center; gap:14px;}
+  .brand-mark .dot{
+    width:14px;height:14px;border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, #f2d97a, var(--brass) 60%, var(--brass-dim));
+    box-shadow:0 0 10px rgba(201,162,39,0.5);
+  }
+  .kicker{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.18em; text-transform:uppercase;
+    font-size:11px; color:var(--brass); font-weight:500;
+  }
+  h1{
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800;
+    font-size:44px;
+    letter-spacing:0.01em;
+    margin:2px 0 0;
+    line-height:0.95;
+    color:var(--paper);
+  }
+  .subtitle{
+    font-size:13.5px; color:var(--paper-dim); margin-top:6px; max-width:460px; line-height:1.5;
+  }
+  .range-plate{
+    font-family:'IBM Plex Mono', monospace;
+    text-align:right; font-size:11px; color:var(--paper-dim);
+    border-left:1px solid var(--hairline); padding-left:18px;
+    line-height:1.7;
+  }
+  .range-plate b{color:var(--paper); font-weight:500;}
+
+  /* EQ bars — literally rendered from genre revenue distribution */
+  .eq{
+    display:flex; align-items:flex-end; gap:3px; height:46px; margin-top:20px;
+    position:relative; z-index:2;
+  }
+  .eq i{
+    display:block; width:100%; border-radius:1px 1px 0 0;
+    background: linear-gradient(180deg, var(--brass), var(--teal-dim));
+    opacity:0.85; transform-origin:bottom; transform:scaleY(0);
+    animation: eqrise 1s cubic-bezier(.2,.9,.3,1) forwards;
+  }
+  @keyframes eqrise{ to{ transform:scaleY(1); } }
+  .eq-label{
+    font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:var(--paper-dim);
+    letter-spacing:0.06em; margin-top:6px; display:flex; justify-content:space-between;
+  }
+
+  /* ===== KPI strip ===== */
+  .kpis{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:1px;
+    margin-top:22px; background:var(--hairline); border:1px solid var(--hairline); border-radius:6px; overflow:hidden;
+  }
+  .kpi{
+    background:var(--panel); padding:16px 16px 14px; position:relative;
+  }
+  .kpi .lbl{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--paper-dim); margin-bottom:8px;
+  }
+  .kpi .val{
+    font-family:'IBM Plex Mono', monospace; font-size:24px; font-weight:600; color:var(--paper);
+    letter-spacing:-0.02em;
+  }
+  .kpi .val small{font-size:13px; color:var(--paper-dim); font-weight:400;}
+  .meter{ height:4px; background:var(--hairline); border-radius:2px; margin-top:10px; overflow:hidden; }
+  .meter i{ display:block; height:100%; background:var(--teal); width:0; border-radius:2px; transition:width 1.1s cubic-bezier(.2,.9,.3,1); }
+  .kpi.repeat .meter i{ background: linear-gradient(90deg, var(--teal), var(--brass)); }
+
+  /* ===== Tabs ===== */
+  nav.tabs{
+    display:flex; gap:6px; margin:26px 0 18px; flex-wrap:wrap;
+    border-bottom:1px solid var(--hairline); padding-bottom:0;
+  }
+  nav.tabs button{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em;
+    background:transparent; border:none; color:var(--paper-dim);
+    padding:10px 4px; margin-right:18px; cursor:pointer; position:relative; text-transform:uppercase;
+  }
+  nav.tabs button::after{
+    content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--brass);
+    transform:scaleX(0); transition:transform .25s ease;
+  }
+  nav.tabs button.active{color:var(--paper);}
+  nav.tabs button.active::after{transform:scaleX(1);}
+  nav.tabs button:hover{color:var(--paper);}
+
+  /* ===== Panels ===== */
+  .panel{
+    background:var(--panel); border:1px solid var(--hairline); border-radius:6px; padding:20px;
+  }
+  .grid2{ display:grid; grid-template-columns:1.4fr 1fr; gap:16px; }
+  .grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media(max-width:820px){ .grid2,.grid3{ grid-template-columns:1fr; } .kpis{grid-template-columns:repeat(2,1fr);} }
+
+  .panel h2{
+    font-family:'Big Shoulders Display', sans-serif; font-size:20px; font-weight:700;
+    margin:0 0 3px; letter-spacing:0.01em; color:var(--paper);
+    text-transform:uppercase;
+  }
+  .panel .desc{ font-size:12.5px; color:var(--paper-dim); margin-bottom:14px; line-height:1.5; }
+  .section{ margin-bottom:16px; }
+  canvas{ max-width:100%; }
+
+  /* ===== Tables ===== */
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th,td{ text-align:left; padding:8px 10px; border-bottom:1px solid var(--hairline); }
+  th{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.05em; text-transform:uppercase;
+    color:var(--paper-dim); cursor:pointer; user-select:none; white-space:nowrap;
+  }
+  th:hover{ color:var(--brass); }
+  th.sorted::after{ content:' \25BE'; color:var(--brass); }
+  th.sorted.asc::after{ content:' \25B4'; color:var(--brass); }
+  td{ color:var(--paper); }
+  td.num, th.num{ text-align:right; font-family:'IBM Plex Mono', monospace; }
+  tbody tr:hover{ background:rgba(201,162,39,0.06); }
+  .rank{ color:var(--paper-dim); font-family:'IBM Plex Mono', monospace; width:26px; }
+
+  /* ===== Misc ===== */
+  .pill{
+    display:inline-block; font-family:'IBM Plex Mono', monospace; font-size:10.5px;
+    padding:2px 8px; border-radius:20px; border:1px solid var(--hairline); color:var(--paper-dim);
+  }
+  .flex-between{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  select{
+    background:var(--panel-raised); color:var(--paper); border:1px solid var(--hairline); border-radius:4px;
+    padding:6px 10px; font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+  }
+
+  .dossier{
+    border:1px solid var(--hairline); border-radius:6px; padding:16px; background:var(--panel-raised);
+    min-height:150px;
+  }
+  .dossier .empty{ color:var(--paper-dim); font-size:12.5px; line-height:1.6; }
+  .dossier .country-name{ font-family:'Big Shoulders Display'; font-size:22px; font-weight:700; margin:0 0 10px; }
+  .dossier .row{ display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px dashed var(--hairline); font-size:13px; }
+  .dossier .row:last-child{ border-bottom:none; }
+  .dossier .row span:first-child{ color:var(--paper-dim); }
+  .dossier .row span:last-child{ font-family:'IBM Plex Mono', monospace; }
+
+  .note{
+    font-size:11.5px; color:var(--paper-dim); border-left:2px solid var(--brass-dim); padding:8px 12px;
+    background:rgba(201,162,39,0.05); border-radius:0 4px 4px 0; margin-top:12px; line-height:1.6;
+  }
+
+  footer{
+    margin-top:36px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--paper-dim);
+    letter-spacing:0.04em;
+  }
+  footer a{color:var(--brass); text-decoration:none;}
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="console">
+
+  <header class="faceplate">
+    <div class="brand-row">
+      <div>
+        <div class="brand-mark">
+          <span class="dot"></span>
+          <span class="kicker">Side A · Sales Console</span>
+        </div>
+        <h1>MUSIC STORE ANALYTICS</h1>
+        <div class="subtitle">A relational analysis of a digital music store — revenue, genre mix, customer retention, and territory performance, read straight off the invoice ledger.</div>
+      </div>
+      <div class="range-plate">
+        DATASET WINDOW<br>
+        <b id="date-range">—</b><br>
+        59 CUSTOMERS · 614 INVOICES
+      </div>
+    </div>
+    <div class="eq" id="eq-bars"></div>
+    <div class="eq-label"><span>GENRE REVENUE MIX</span><span>ROCK → CLASSICAL</span></div>
+  </header>
+
+  <div class="kpis" id="kpi-strip"></div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="trends">Revenue Trends</button>
+    <button data-tab="genres">Genres &amp; Artists</button>
+    <button data-tab="customers">Customers</button>
+    <button data-tab="geography">Geography</button>
+    <button data-tab="team">Team</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="tabpanel">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Monthly Revenue</h2>
+        <div class="desc">Total invoice revenue by month, Jan 2017 – Dec 2020.</div>
+        <canvas id="chart-overview-revenue" height="230"></canvas>
+        <div class="note" id="trend-note"></div>
+      </div>
+      <div class="panel">
+        <h2>Genre Concentration</h2>
+        <div class="desc">Cumulative share of revenue — where the 80/20 line falls.</div>
+        <canvas id="chart-pareto" height="230"></canvas>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:16px;">
+      <div class="panel">
+        <h2>Top Genre</h2>
+        <div class="desc">By total revenue</div>
+        <div id="stat-top-genre" style="font-family:'Big Shoulders Display';font-size:28px;font-weight:700;"></div>
+      </div>
+      <div class="panel">
+        <h2>Top Market</h2>
+        <div class="desc">By total revenue</div>
+        <div id="stat-top-country" style="font-family:'Big Shoulders Display';font-size:28px;font-weight:700;"></div>
+      </div>
+      <div class="panel">
+        <h2>Best Customer</h2>
+        <div class="desc">By lifetime spend</div>
+        <div id="stat-top-customer" style="font-family:'Big Shoulders Display';font-size:22px;font-weight:700;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRENDS -->
+  <section id="tab-trends" class="tabpanel hidden">
+    <div class="panel">
+      <h2>Month-over-Month Revenue Growth</h2>
+      <div class="desc">Revenue line against MoM % change bars. The store shows no sustained upward trend across the four-year window — revenue oscillates in a fairly stable band, which matters for how the "repeat customer" figure below should be read.</div>
+      <canvas id="chart-mom" height="260"></canvas>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <h2>Orders per Customer</h2>
+      <div class="desc">Every one of the 59 customers in this dataset has placed at least <span id="min-orders"></span> orders — so a "100% repeat rate" here describes the shape of the sample, not a retention win. The real signal is the spread: most customers cluster around 9–12 orders, a few outliers go much higher.</div>
+      <canvas id="chart-orders-dist" height="220"></canvas>
+    </div>
+  </section>
+
+  <!-- GENRES -->
+  <section id="tab-genres" class="tabpanel hidden">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Revenue by Genre</h2>
+        <div class="desc">All 18 genres in the catalog, ranked by revenue.</div>
+        <canvas id="chart-genres" height="320"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Top Rock Artists by Catalog Depth</h2>
+        <div class="desc">Track count in the Rock genre — who the store carries the most of.</div>
+        <canvas id="chart-rock-artists" height="320"></canvas>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px;">
+      <div class="flex-between">
+        <h2 style="margin:0;">Top Artists by Revenue</h2>
+        <span class="pill" id="artist-count-pill"></span>
+      </div>
+      <table id="table-artists">
+        <thead><tr>
+          <th data-key="rank">#</th>
+          <th data-key="artist">Artist</th>
+          <th data-key="revenue" class="num">Revenue</th>
+          <th data-key="tracks_sold" class="num">Units Sold</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section id="tab-customers" class="tabpanel hidden">
+    <div class="panel">
+      <div class="flex-between">
+        <h2 style="margin:0;">Top Customers</h2>
+        <span class="pill">Click a column to sort</span>
+      </div>
+      <div class="desc">Ranked by lifetime spend across all invoices.</div>
+      <table id="table-customers">
+        <thead><tr>
+          <th data-key="rank">#</th>
+          <th data-key="name">Customer</th>
+          <th data-key="country">Country</th>
+          <th data-key="orders" class="num">Orders</th>
+          <th data-key="total_spent" class="num">Total Spent</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- GEOGRAPHY -->
+  <section id="tab-geography" class="tabpanel hidden">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Revenue by Country</h2>
+        <div class="desc">All 24 billing countries. Click a bar to open its dossier.</div>
+        <canvas id="chart-countries" height="420"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Country Dossier</h2>
+        <div class="desc">Top genre and top spender for the selected market.</div>
+        <div class="dossier" id="dossier">
+          <div class="empty">Click a country bar to pull its file — top genre, top spender, and share of total revenue.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="tab-team" class="tabpanel hidden">
+    <div class="panel">
+      <h2>Sales Rep Performance</h2>
+      <div class="desc">Revenue generated through each rep's assigned customer accounts.</div>
+      <canvas id="chart-employees" height="200"></canvas>
+      <table id="table-employees" style="margin-top:16px;">
+        <thead><tr>
+          <th data-key="rank">#</th>
+          <th data-key="name">Rep</th>
+          <th data-key="title">Title</th>
+          <th data-key="customers" class="num">Accounts</th>
+          <th data-key="revenue" class="num">Revenue Managed</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    BUILT FROM analysis.sql + generate_charts.py — SQL/pandas SOURCE OF TRUTH, RENDERED IN-BROWSER · NO SERVER, NO BACKEND
+  </footer>
+</div>
+
+<script id="dataset" type="application/json">
+{"kpis": {"total_revenue": 4709.43, "total_customers": 59, "total_invoices": 614, "avg_order_value": 7.67, "date_min": "2017-01-03", "date_max": "2020-12-30", "repeat_customers": 59, "repeat_rate": 100.0, "min_orders_per_customer": 4, "max_orders_per_customer": 18}, "monthly": [{"month": "2017-01", "revenue": 126.72, "mom_pct": null}, {"month": "2017-02", "revenue": 141.57, "mom_pct": 11.72}, {"month": "2017-03", "revenue": 103.95, "mom_pct": -26.57}, {"month": "2017-04", "revenue": 142.56, "mom_pct": 37.14}, {"month": "2017-05", "revenue": 104.94, "mom_pct": -26.39}, {"month": "2017-06", "revenue": 75.24, "mom_pct": -28.3}, {"month": "2017-07", "revenue": 108.9, "mom_pct": 44.74}, {"month": "2017-08", "revenue": 88.11, "mom_pct": -19.09}, {"month": "2017-09", "revenue": 107.91, "mom_pct": 22.47}, {"month": "2017-10", "revenue": 79.2, "mom_pct": -26.61}, {"month": "2017-11", "revenue": 94.05, "mom_pct": 18.75}, {"month": "2017-12", "revenue": 28.71, "mom_pct": -69.47}, {"month": "2018-01", "revenue": 183.15, "mom_pct": 537.93}, {"month": "2018-02", "revenue": 116.82, "mom_pct": -36.22}, {"month": "2018-03", "revenue": 148.5, "mom_pct": 27.12}, {"month": "2018-04", "revenue": 63.36, "mom_pct": -57.33}, {"month": "2018-05", "revenue": 76.23, "mom_pct": 20.31}, {"month": "2018-06", "revenue": 92.07, "mom_pct": 20.78}, {"month": "2018-07", "revenue": 85.14, "mom_pct": -7.53}, {"month": "2018-08", "revenue": 106.92, "mom_pct": 25.58}, {"month": "2018-09", "revenue": 56.43, "mom_pct": -47.22}, {"month": "2018-10", "revenue": 78.21, "mom_pct": 38.6}, {"month": "2018-11", "revenue": 42.57, "mom_pct": -45.57}, {"month": "2018-12", "revenue": 98.01, "mom_pct": 130.23}, {"month": "2019-01", "revenue": 85.14, "mom_pct": -13.13}, {"month": "2019-02", "revenue": 59.4, "mom_pct": -30.23}, {"month": "2019-03", "revenue": 125.73, "mom_pct": 111.67}, {"month": "2019-04", "revenue": 116.82, "mom_pct": -7.09}, {"month": "2019-05", "revenue": 104.94, "mom_pct": -10.17}, {"month": "2019-06", "revenue": 92.07, "mom_pct": -12.26}, {"month": "2019-07", "revenue": 124.74, "mom_pct": 35.48}, {"month": "2019-08", "revenue": 159.39, "mom_pct": 27.78}, {"month": "2019-09", "revenue": 126.72, "mom_pct": -20.5}, {"month": "2019-10", "revenue": 43.56, "mom_pct": -65.62}, {"month": "2019-11", "revenue": 71.28, "mom_pct": 63.64}, {"month": "2019-12", "revenue": 111.87, "mom_pct": 56.94}, {"month": "2020-01", "revenue": 43.56, "mom_pct": -61.06}, {"month": "2020-02", "revenue": 97.02, "mom_pct": 122.73}, {"month": "2020-03", "revenue": 78.21, "mom_pct": -19.39}, {"month": "2020-04", "revenue": 119.79, "mom_pct": 53.16}, {"month": "2020-05", "revenue": 82.17, "mom_pct": -31.4}, {"month": "2020-06", "revenue": 120.78, "mom_pct": 46.99}, {"month": "2020-07", "revenue": 76.23, "mom_pct": -36.89}, {"month": "2020-08", "revenue": 72.27, "mom_pct": -5.19}, {"month": "2020-09", "revenue": 95.04, "mom_pct": 31.51}, {"month": "2020-10", "revenue": 144.54, "mom_pct": 52.08}, {"month": "2020-11", "revenue": 83.16, "mom_pct": -42.47}, {"month": "2020-12", "revenue": 125.73, "mom_pct": 51.19}], "genres": [{"genre": "Rock", "revenue": 2608.65, "purchases": 2635, "pct_of_total": 55.39, "cum_pct": 55.39}, {"genre": "Metal", "revenue": 612.81, "purchases": 619, "pct_of_total": 13.01, "cum_pct": 68.4}, {"genre": "Alternative & Punk", "revenue": 487.08, "purchases": 492, "pct_of_total": 10.34, "cum_pct": 78.75}, {"genre": "Latin", "revenue": 165.33, "purchases": 167, "pct_of_total": 3.51, "cum_pct": 82.26}, {"genre": "R&B/Soul", "revenue": 157.41, "purchases": 159, "pct_of_total": 3.34, "cum_pct": 85.6}, {"genre": "Blues", "revenue": 122.76, "purchases": 124, "pct_of_total": 2.61, "cum_pct": 88.21}, {"genre": "Jazz", "revenue": 119.79, "purchases": 121, "pct_of_total": 2.54, "cum_pct": 90.75}, {"genre": "Alternative", "revenue": 115.83, "purchases": 117, "pct_of_total": 2.46, "cum_pct": 93.21}, {"genre": "Easy Listening", "revenue": 73.26, "purchases": 74, "pct_of_total": 1.56, "cum_pct": 94.77}, {"genre": "Pop", "revenue": 62.37, "purchases": 63, "pct_of_total": 1.32, "cum_pct": 96.09}, {"genre": "Electronica/Dance", "revenue": 54.45, "purchases": 55, "pct_of_total": 1.16, "cum_pct": 97.25}, {"genre": "Classical", "revenue": 46.53, "purchases": 47, "pct_of_total": 0.99, "cum_pct": 98.23}, {"genre": "Reggae", "revenue": 34.65, "purchases": 35, "pct_of_total": 0.74, "cum_pct": 98.97}, {"genre": "Hip Hop/Rap", "revenue": 32.67, "purchases": 33, "pct_of_total": 0.69, "cum_pct": 99.66}, {"genre": "Heavy Metal", "revenue": 7.92, "purchases": 8, "pct_of_total": 0.17, "cum_pct": 99.83}, {"genre": "Soundtrack", "revenue": 4.95, "purchases": 5, "pct_of_total": 0.11, "cum_pct": 99.94}, {"genre": "TV Shows", "revenue": 1.98, "purchases": 2, "pct_of_total": 0.04, "cum_pct": 99.98}, {"genre": "Drama", "revenue": 0.99, "purchases": 1, "pct_of_total": 0.02, "cum_pct": 100.0}], "countries": [{"country": "USA", "revenue": 1040.49, "invoices": 131, "customers": 13}, {"country": "Canada", "revenue": 535.59, "invoices": 76, "customers": 8}, {"country": "Brazil", "revenue": 427.68, "invoices": 61, "customers": 5}, {"country": "France", "revenue": 389.07, "invoices": 50, "customers": 5}, {"country": "Germany", "revenue": 334.62, "invoices": 41, "customers": 4}, {"country": "Czech Republic", "revenue": 273.24, "invoices": 30, "customers": 2}, {"country": "United Kingdom", "revenue": 245.52, "invoices": 28, "customers": 3}, {"country": "Portugal", "revenue": 185.13, "invoices": 29, "customers": 2}, {"country": "India", "revenue": 183.15, "invoices": 21, "customers": 2}, {"country": "Ireland", "revenue": 114.84, "invoices": 13, "customers": 1}, {"country": "Spain", "revenue": 98.01, "invoices": 11, "customers": 1}, {"country": "Chile", "revenue": 97.02, "invoices": 13, "customers": 1}, {"country": "Australia", "revenue": 81.18, "invoices": 10, "customers": 1}, {"country": "Finland", "revenue": 79.2, "invoices": 11, "customers": 1}, {"country": "Hungary", "revenue": 78.21, "invoices": 10, "customers": 1}, {"country": "Poland", "revenue": 76.23, "invoices": 10, "customers": 1}, {"country": "Sweden", "revenue": 75.24, "invoices": 10, "customers": 1}, {"country": "Norway", "revenue": 72.27, "invoices": 9, "customers": 1}, {"country": "Austria", "revenue": 69.3, "invoices": 9, "customers": 1}, {"country": "Netherlands", "revenue": 65.34, "invoices": 10, "customers": 1}, {"country": "Belgium", "revenue": 60.39, "invoices": 7, "customers": 1}, {"country": "Italy", "revenue": 50.49, "invoices": 9, "customers": 1}, {"country": "Argentina", "revenue": 39.6, "invoices": 5, "customers": 1}, {"country": "Denmark", "revenue": 37.62, "invoices": 10, "customers": 1}], "top_artists": [{"artist": "Queen", "revenue": 190.08, "tracks_sold": 192}, {"artist": "Jimi Hendrix", "revenue": 185.13, "tracks_sold": 187}, {"artist": "Nirvana", "revenue": 128.7, "tracks_sold": 130}, {"artist": "Red Hot Chili Peppers", "revenue": 128.7, "tracks_sold": 130}, {"artist": "Pearl Jam", "revenue": 127.71, "tracks_sold": 129}, {"artist": "AC/DC", "revenue": 122.76, "tracks_sold": 124}, {"artist": "Guns N' Roses", "revenue": 122.76, "tracks_sold": 124}, {"artist": "Foo Fighters", "revenue": 119.79, "tracks_sold": 121}, {"artist": "The Rolling Stones", "revenue": 115.83, "tracks_sold": 117}, {"artist": "Metallica", "revenue": 104.94, "tracks_sold": 106}, {"artist": "Green Day", "revenue": 103.95, "tracks_sold": 105}, {"artist": "R.E.M.", "revenue": 102.96, "tracks_sold": 104}, {"artist": "Amy Winehouse", "revenue": 96.03, "tracks_sold": 97}, {"artist": "Godsmack", "revenue": 95.04, "tracks_sold": 96}, {"artist": "Eric Clapton", "revenue": 93.06, "tracks_sold": 94}], "top_rock_artists": [{"artist": "Led Zeppelin", "track_count": 114}, {"artist": "U2", "track_count": 112}, {"artist": "Deep Purple", "track_count": 92}, {"artist": "Iron Maiden", "track_count": 81}, {"artist": "Pearl Jam", "track_count": 54}, {"artist": "Van Halen", "track_count": 52}, {"artist": "Queen", "track_count": 45}, {"artist": "The Rolling Stones", "track_count": 41}, {"artist": "Creedence Clearwater Revival", "track_count": 40}, {"artist": "Kiss", "track_count": 35}], "top_customers": [{"name": "Franti\u0161ek Wichterlov\u00e1", "country": "Czech Republic", "total_spent": 144.54, "orders": 18}, {"name": "Helena Hol\u00fd", "country": "Czech Republic", "total_spent": 128.7, "orders": 12}, {"name": "Hugh O'Reilly", "country": "Ireland", "total_spent": 114.84, "orders": 13}, {"name": "Manoj Pareek", "country": "India", "total_spent": 111.87, "orders": 13}, {"name": "Lu\u00eds Gon\u00e7alves", "country": "Brazil", "total_spent": 108.9, "orders": 13}, {"name": "Fernanda Ramos", "country": "Brazil", "total_spent": 106.92, "orders": 15}, {"name": "Jo\u00e3o Fernandes", "country": "Portugal", "total_spent": 102.96, "orders": 13}, {"name": "Wyatt Girard", "country": "France", "total_spent": 99.99, "orders": 11}, {"name": "Fran\u00e7ois Tremblay", "country": "Canada", "total_spent": 99.99, "orders": 9}, {"name": "Jack Smith", "country": "USA", "total_spent": 98.01, "orders": 12}, {"name": "Enrique Mu\u00f1oz", "country": "Spain", "total_spent": 98.01, "orders": 11}, {"name": "Phil Hughes", "country": "United Kingdom", "total_spent": 98.01, "orders": 11}, {"name": "Luis Rojas", "country": "Chile", "total_spent": 97.02, "orders": 13}, {"name": "Dan Miller", "country": "USA", "total_spent": 95.04, "orders": 12}, {"name": "Fynn Zimmermann", "country": "Germany", "total_spent": 94.05, "orders": 10}], "employees": [{"name": "Jane Peacock", "title": "Sales Support Agent", "revenue": 1731.51, "customers": 21}, {"name": "Margaret Park", "title": "Sales Support Agent", "revenue": 1584.0, "customers": 20}, {"name": "Steve Johnson", "title": "Sales Support Agent", "revenue": 1393.92, "customers": 18}], "order_distribution": [{"orders": 4, "customers": 1}, {"orders": 5, "customers": 1}, {"orders": 7, "customers": 1}, {"orders": 8, "customers": 6}, {"orders": 9, "customers": 12}, {"orders": 10, "customers": 12}, {"orders": 11, "customers": 9}, {"orders": 12, "customers": 8}, {"orders": 13, "customers": 6}, {"orders": 15, "customers": 1}, {"orders": 16, "customers": 1}, {"orders": 18, "customers": 1}], "country_top_genre": [{"country": "Argentina", "genre": "Alternative & Punk", "purchases": 17}, {"country": "Australia", "genre": "Rock", "purchases": 34}, {"country": "Austria", "genre": "Rock", "purchases": 40}, {"country": "Belgium", "genre": "Rock", "purchases": 26}, {"country": "Brazil", "genre": "Rock", "purchases": 205}, {"country": "Canada", "genre": "Rock", "purchases": 333}, {"country": "Chile", "genre": "Rock", "purchases": 61}, {"country": "Czech Republic", "genre": "Rock", "purchases": 143}, {"country": "Denmark", "genre": "Rock", "purchases": 24}, {"country": "Finland", "genre": "Rock", "purchases": 46}, {"country": "France", "genre": "Rock", "purchases": 211}, {"country": "Germany", "genre": "Rock", "purchases": 194}, {"country": "Hungary", "genre": "Rock", "purchases": 44}, {"country": "India", "genre": "Rock", "purchases": 102}, {"country": "Ireland", "genre": "Rock", "purchases": 72}, {"country": "Italy", "genre": "Rock", "purchases": 35}, {"country": "Netherlands", "genre": "Rock", "purchases": 33}, {"country": "Norway", "genre": "Rock", "purchases": 40}, {"country": "Poland", "genre": "Rock", "purchases": 40}, {"country": "Portugal", "genre": "Rock", "purchases": 108}, {"country": "Spain", "genre": "Rock", "purchases": 46}, {"country": "Sweden", "genre": "Rock", "purchases": 60}, {"country": "USA", "genre": "Rock", "purchases": 561}, {"country": "United Kingdom", "genre": "Rock", "purchases": 166}], "country_top_spender": [{"country": "Argentina", "name": "Diego Guti\u00e9rrez", "spent": 39.6}, {"country": "Australia", "name": "Mark Taylor", "spent": 81.18}, {"country": "Austria", "name": "Astrid Gruber", "spent": 69.3}, {"country": "Belgium", "name": "Daan Peeters", "spent": 60.39}, {"country": "Brazil", "name": "Lu\u00eds Gon\u00e7alves", "spent": 108.9}, {"country": "Canada", "name": "Fran\u00e7ois Tremblay", "spent": 99.99}, {"country": "Chile", "name": "Luis Rojas", "spent": 97.02}, {"country": "Czech Republic", "name": "Franti\u0161ek Wichterlov\u00e1", "spent": 144.54}, {"country": "Denmark", "name": "Kara Nielsen", "spent": 37.62}, {"country": "Finland", "name": "Terhi H\u00e4m\u00e4l\u00e4inen", "spent": 79.2}, {"country": "France", "name": "Wyatt Girard", "spent": 99.99}, {"country": "Germany", "name": "Fynn Zimmermann", "spent": 94.05}, {"country": "Hungary", "name": "Ladislav Kov\u00e1cs", "spent": 78.21}, {"country": "India", "name": "Manoj Pareek", "spent": 111.87}, {"country": "Ireland", "name": "Hugh O'Reilly", "spent": 114.84}, {"country": "Italy", "name": "Lucas Mancini", "spent": 50.49}, {"country": "Netherlands", "name": "Johannes Van der Berg", "spent": 65.34}, {"country": "Norway", "name": "Bj\u00f8rn Hansen", "spent": 72.27}, {"country": "Poland", "name": "Stanis\u0142aw W\u00f3jcik", "spent": 76.23}, {"country": "Portugal", "name": "Jo\u00e3o Fernandes", "spent": 102.96}, {"country": "Spain", "name": "Enrique Mu\u00f1oz", "spent": 98.01}, {"country": "Sweden", "name": "Joakim Johansson", "spent": 75.24}, {"country": "USA", "name": "Jack Smith", "spent": 98.01}, {"country": "United Kingdom", "name": "Phil Hughes", "spent": 98.01}]}
+</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById('dataset').textContent);
+
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.color = '#a89f8a';
+Chart.defaults.borderColor = '#3a3427';
+
+const PALETTE = { brass:'#c9a227', teal:'#4a8f7f', red:'#b5473b', paper:'#efe6d3', dim:'#a89f8a' };
+
+function fmtMoney(v){ return '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtInt(v){ return Number(v).toLocaleString('en-US'); }
+
+/* ---------- Header: date range + EQ bars from genre revenue ---------- */
+document.getElementById('date-range').textContent = `${DATA.kpis.date_min} → ${DATA.kpis.date_max}`;
+
+(function buildEQ(){
+  const wrap = document.getElementById('eq-bars');
+  const genres = DATA.genres;
+  const max = Math.max(...genres.map(g=>g.revenue));
+  genres.forEach((g,i)=>{
+    const bar = document.createElement('i');
+    const h = Math.max(6, Math.round((g.revenue/max)*100));
+    bar.style.height = h + '%';
+    bar.style.animationDelay = (i*35)+'ms';
+    bar.title = `${g.genre}: ${fmtMoney(g.revenue)}`;
+    wrap.appendChild(bar);
+  });
+})();
+
+/* ---------- KPI strip ---------- */
+(function buildKPIs(){
+  const k = DATA.kpis;
+  const items = [
+    {lbl:'Total Revenue', val: fmtMoney(k.total_revenue), meter: 1},
+    {lbl:'Invoices', val: fmtInt(k.total_invoices), meter: 0.78},
+    {lbl:'Avg Order Value', val: fmtMoney(k.avg_order_value), meter: 0.5},
+    {lbl:'Customers', val: fmtInt(k.total_customers), meter: 0.6},
+    {lbl:'Repeat Rate', val: k.repeat_rate + '%', meter: k.repeat_rate/100, cls:'repeat'},
+  ];
+  const strip = document.getElementById('kpi-strip');
+  items.forEach(it=>{
+    const el = document.createElement('div');
+    el.className = 'kpi ' + (it.cls||'');
+    el.innerHTML = `<div class="lbl">${it.lbl}</div><div class="val">${it.val}</div><div class="meter"><i></i></div>`;
+    strip.appendChild(el);
+    requestAnimationFrame(()=>{ setTimeout(()=>{ el.querySelector('.meter i').style.width = (it.meter*100)+'%'; }, 120); });
+  });
+})();
+
+/* ---------- Tabs ---------- */
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tabpanel').forEach(p=>p.classList.add('hidden'));
+  document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+  window.dispatchEvent(new Event('resize'));
+});
+
+/* ---------- Overview: revenue line ---------- */
+new Chart(document.getElementById('chart-overview-revenue'), {
+  type:'line',
+  data:{
+    labels: DATA.monthly.map(m=>m.month),
+    datasets:[{
+      label:'Revenue', data: DATA.monthly.map(m=>m.revenue),
+      borderColor: PALETTE.teal, backgroundColor:'rgba(74,143,127,0.12)',
+      fill:true, tension:0.3, pointRadius:0, borderWidth:2,
+    }]
+  },
+  options:{
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.y)}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:10, font:{size:10}}, grid:{display:false}},
+      y:{ticks:{callback:v=>'$'+v, font:{size:10}}, grid:{color:'#2a2519'}}
+    }
+  }
+});
+
+/* trend note */
+(function(){
+  const rev = DATA.monthly.map(m=>m.revenue);
+  const min = Math.min(...rev), max = Math.max(...rev);
+  document.getElementById('trend-note').textContent =
+    `Range: ${fmtMoney(min)} – ${fmtMoney(max)} per month across ${DATA.monthly.length} months. Revenue is volatile month to month with no sustained upward or downward trend over the four-year window — consistent with a small, fixed customer base rather than active growth or decline.`;
+})();
+
+/* ---------- Overview: Pareto ---------- */
+new Chart(document.getElementById('chart-pareto'), {
+  data:{
+    labels: DATA.genres.slice(0,10).map(g=>g.genre),
+    datasets:[
+      { type:'bar', label:'Revenue', data: DATA.genres.slice(0,10).map(g=>g.revenue), backgroundColor: PALETTE.brass, yAxisID:'y' },
+      { type:'line', label:'Cumulative %', data: DATA.genres.slice(0,10).map(g=>g.cum_pct), borderColor: PALETTE.red, backgroundColor: PALETTE.red, pointRadius:2, yAxisID:'y1', tension:0.25 }
+    ]
+  },
+  options:{
+    plugins:{legend:{labels:{font:{size:10}}}},
+    scales:{
+      x:{ticks:{font:{size:9}, maxRotation:60, minRotation:40}, grid:{display:false}},
+      y:{ticks:{callback:v=>'$'+v, font:{size:10}}, grid:{color:'#2a2519'}},
+      y1:{ position:'right', min:0, max:100, ticks:{callback:v=>v+'%', font:{size:10}}, grid:{display:false}}
+    }
+  }
+});
+
+/* Overview stat cards */
+document.getElementById('stat-top-genre').textContent = DATA.genres[0].genre;
+document.getElementById('stat-top-country').textContent = DATA.countries[0].country;
+document.getElementById('stat-top-customer').textContent = DATA.top_customers[0].name;
+
+/* ---------- Trends tab ---------- */
+document.getElementById('min-orders').textContent = DATA.kpis.min_orders_per_customer;
+
+new Chart(document.getElementById('chart-mom'), {
+  data:{
+    labels: DATA.monthly.map(m=>m.month),
+    datasets:[
+      { type:'bar', label:'MoM % change', data: DATA.monthly.map(m=>m.mom_pct),
+        backgroundColor: DATA.monthly.map(m=> (m.mom_pct||0) >= 0 ? 'rgba(74,143,127,0.55)' : 'rgba(181,71,59,0.55)'),
+        yAxisID:'y1' },
+      { type:'line', label:'Revenue', data: DATA.monthly.map(m=>m.revenue), borderColor: PALETTE.brass, pointRadius:0, borderWidth:1.5, yAxisID:'y' }
+    ]
+  },
+  options:{
+    plugins:{legend:{labels:{font:{size:10}}}},
+    scales:{
+      x:{ticks:{maxTicksLimit:12, font:{size:9}}, grid:{display:false}},
+      y:{ticks:{callback:v=>'$'+v, font:{size:10}}, grid:{display:false}},
+      y1:{position:'right', ticks:{callback:v=>v+'%', font:{size:10}}, grid:{color:'#2a2519'}}
+    }
+  }
+});
+
+new Chart(document.getElementById('chart-orders-dist'), {
+  type:'bar',
+  data:{
+    labels: DATA.order_distribution.map(d=>d.orders + ' orders'),
+    datasets:[{ label:'Customers', data: DATA.order_distribution.map(d=>d.customers), backgroundColor: PALETTE.teal, borderRadius:2 }]
+  },
+  options:{
+    plugins:{legend:{display:false}},
+    scales:{ x:{grid:{display:false}, ticks:{font:{size:9}}}, y:{ticks:{stepSize:2, font:{size:10}}, grid:{color:'#2a2519'}} }
+  }
+});
+
+/* ---------- Genres tab ---------- */
+new Chart(document.getElementById('chart-genres'), {
+  type:'bar',
+  data:{
+    labels: DATA.genres.map(g=>g.genre),
+    datasets:[{ label:'Revenue', data: DATA.genres.map(g=>g.revenue), backgroundColor: PALETTE.brass, borderRadius:2 }]
+  },
+  options:{
+    indexAxis:'y',
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.x)}}},
+    scales:{ x:{ticks:{callback:v=>'$'+v, font:{size:10}}, grid:{color:'#2a2519'}}, y:{ticks:{font:{size:10}}, grid:{display:false}} }
+  }
+});
+
+new Chart(document.getElementById('chart-rock-artists'), {
+  type:'bar',
+  data:{
+    labels: DATA.top_rock_artists.map(a=>a.artist),
+    datasets:[{ label:'Tracks', data: DATA.top_rock_artists.map(a=>a.track_count), backgroundColor: PALETTE.teal, borderRadius:2 }]
+  },
+  options:{
+    indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{ x:{ticks:{font:{size:10}}, grid:{color:'#2a2519'}}, y:{ticks:{font:{size:10}}, grid:{display:false}} }
+  }
+});
+
+document.getElementById('artist-count-pill').textContent = `Top ${DATA.top_artists.length} of catalog`;
+
+/* ---------- Sortable table helper ---------- */
+function renderTable(tableId, rows, columns, formatters){
+  const tbody = document.querySelector('#'+tableId+' tbody');
+  const thead = document.querySelector('#'+tableId+' thead');
+  let sortKey = null, sortAsc = false;
+
+  function draw(){
+    let data = rows.slice();
+    if(sortKey && sortKey !== 'rank'){
+      data.sort((a,b)=> sortAsc ? (a[sortKey]>b[sortKey]?1:-1) : (a[sortKey]<b[sortKey]?1:-1));
+    }
+    tbody.innerHTML = data.map((r,i)=>{
+      return '<tr>' + columns.map(c=>{
+        if(c==='rank') return `<td class="rank">${i+1}</td>`;
+        const raw = r[c];
+        const val = formatters[c] ? formatters[c](raw) : raw;
+        const numClass = (typeof raw === 'number') ? 'num' : '';
+        return `<td class="${numClass}">${val}</td>`;
+      }).join('') + '</tr>';
+    }).join('');
+  }
+  thead.addEventListener('click', e=>{
+    const th = e.target.closest('th'); if(!th) return;
+    const key = th.dataset.key;
+    if(key === 'rank') return;
+    if(sortKey === key){ sortAsc = !sortAsc; } else { sortKey = key; sortAsc = false; }
+    thead.querySelectorAll('th').forEach(t=>t.classList.remove('sorted','asc'));
+    th.classList.add('sorted'); if(sortAsc) th.classList.add('asc');
+    draw();
+  });
+  draw();
+}
+
+renderTable('table-artists', DATA.top_artists, ['rank','artist','revenue','tracks_sold'],
+  { revenue: fmtMoney, tracks_sold: fmtInt });
+
+renderTable('table-customers', DATA.top_customers, ['rank','name','country','orders','total_spent'],
+  { total_spent: fmtMoney });
+
+renderTable('table-employees', DATA.employees, ['rank','name','title','customers','revenue'],
+  { revenue: fmtMoney });
+
+/* ---------- Geography tab ---------- */
+const countryChart = new Chart(document.getElementById('chart-countries'), {
+  type:'bar',
+  data:{
+    labels: DATA.countries.map(c=>c.country),
+    datasets:[{ label:'Revenue', data: DATA.countries.map(c=>c.revenue), backgroundColor: DATA.countries.map(()=> 'rgba(201,162,39,0.75)'), borderRadius:2 }]
+  },
+  options:{
+    indexAxis:'y',
+    onClick:(evt, elements)=>{
+      if(!elements.length) return;
+      const idx = elements[0].index;
+      showDossier(DATA.countries[idx].country);
+      const colors = DATA.countries.map((c,i)=> i===idx ? PALETTE.teal : 'rgba(201,162,39,0.55)');
+      countryChart.data.datasets[0].backgroundColor = colors;
+      countryChart.update();
+    },
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.x)}}},
+    scales:{ x:{ticks:{callback:v=>'$'+v, font:{size:10}}, grid:{color:'#2a2519'}}, y:{ticks:{font:{size:9.5}}, grid:{display:false}} }
+  }
+});
+
+function showDossier(countryName){
+  const c = DATA.countries.find(x=>x.country===countryName);
+  const genreInfo = DATA.country_top_genre.find(x=>x.country===countryName);
+  const spender = DATA.country_top_spender.find(x=>x.country===countryName);
+  const shareOfTotal = ((c.revenue / DATA.kpis.total_revenue) * 100).toFixed(1);
+  document.getElementById('dossier').innerHTML = `
+    <div class="country-name">${countryName}</div>
+    <div class="row"><span>Revenue</span><span>${fmtMoney(c.revenue)}</span></div>
+    <div class="row"><span>Share of total revenue</span><span>${shareOfTotal}%</span></div>
+    <div class="row"><span>Invoices</span><span>${fmtInt(c.invoices)}</span></div>
+    <div class="row"><span>Registered customers</span><span>${fmtInt(c.customers)}</span></div>
+    <div class="row"><span>Top genre</span><span>${genreInfo ? genreInfo.genre : '—'}</span></div>
+    <div class="row"><span>Top spender</span><span>${spender ? spender.name+' · '+fmtMoney(spender.spent) : '—'}</span></div>
+  `;
+}
+// Open the top country by default
+showDossier(DATA.countries[0].country);
+{
+  const colors = DATA.countries.map((c,i)=> i===0 ? PALETTE.teal : 'rgba(201,162,39,0.55)');
+  countryChart.data.datasets[0].backgroundColor = colors;
+  countryChart.update();
+}
+
+/* ---------- Team tab ---------- */
+new Chart(document.getElementById('chart-employees'), {
+  type:'bar',
+  data:{
+    labels: DATA.employees.map(e=>e.name),
+    datasets:[{ label:'Revenue Managed', data: DATA.employees.map(e=>e.revenue), backgroundColor: PALETTE.brass, borderRadius:3, maxBarThickness:60 }]
+  },
+  options:{
+    plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>fmtMoney(c.parsed.y)}}},
+    scales:{ x:{grid:{display:false}}, y:{ticks:{callback:v=>'$'+v, font:{size:10}}, grid:{color:'#2a2519'}} }
+  }
+});
+</script>
+</body>
+</html>
